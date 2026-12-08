@@ -1,2 +1,18 @@
 # openshell-helm-operator
-PoC for openshell installation
+
+PoC Operator SDK Helm wrapper around the upstream OpenShell gateway chart
+(`oci://quay.io/ai-openshell/charts/openshell`) and the console chart
+(`oci://quay.io/ai-openshell/charts/console`).
+
+- Bundled gateway chart: **0.1.10** (upgrade experiments used a second image
+  containing **0.1.11**). Console chart: **0.1.5**.
+- Analysis: [docs/ANALYSIS.md](docs/ANALYSIS.md)
+- Experiment log: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)
+
+```bash
+make docker-build IMG=openshell-helm-operator:0.1.10
+kind create cluster --name helm-wrapper-poc
+kind load docker-image openshell-helm-operator:0.1.10 --name helm-wrapper-poc
+make deploy IMG=openshell-helm-operator:0.1.10
+kubectl apply -n openshell -f config/samples/operator_v1alpha1_openshellgateway.yaml
+```
