@@ -1,0 +1,7 @@
+# Vendored OpenShell gateway charts
+# OCI: oci://quay.io/ai-openshell/charts/openshell
+#
+# 0.1.10  OCI digest sha256:b6f9327acd42c9f4628628c76c33b4264b5b7445c34eaaf57b9256b5e0c1fa5f
+#         tgz sha256:a9adf388da75b1f4fe85b70efe4b31411cf9026f4228a2999c98d3c894fc5625
+# 0.1.11  OCI digest sha256:666adbafe3a89f304fb7e8b78145d12cfad8ecffbdd2cf687d2f41cecdf0bd0a
+#         tgz sha256:d1a1694e8e5b34a43588f69710a67f64ad3ab26ddacc3f5ef4aeb4a9c644d4a6

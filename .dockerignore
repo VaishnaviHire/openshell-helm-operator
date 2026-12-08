@@ -1,0 +1,4 @@
+# Ignore build and test binaries except the manager copied into the image.
+bin/*
+!bin/manager
+testbin/

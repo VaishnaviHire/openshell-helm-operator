@@ -1,0 +1,9 @@
+apiVersion: gateway.openshell.ai/v1alpha1
+kind: OpenShellGateway
+metadata:
+  name: openshell
+  namespace: team-a
+spec:
+  upgradeStrategy: Automatic
+  databaseMode: sqlite
+  replicas: 1

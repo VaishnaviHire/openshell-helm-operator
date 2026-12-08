@@ -1,0 +1,65 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/name: openshell-hybrid-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: manager-role
+rules:
+# CRD instances the operator reconciles.
+- apiGroups: ["gateway.openshell.ai"]
+  resources: ["openshellgateways"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+- apiGroups: ["gateway.openshell.ai"]
+  resources: ["openshellgateways/status"]
+  verbs: ["get", "patch", "update"]
+- apiGroups: ["gateway.openshell.ai"]
+  resources: ["openshellgateways/finalizers"]
+  verbs: ["update"]
+# Helm stores releases as Secrets; chart + certgen hooks also create KEK/TLS/JWT Secrets.
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+- apiGroups: [""]
+  resources: ["namespaces"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["create", "patch"]
+# Chart workloads and supporting namespaced objects (STS/Deploy, Service, ConfigMap, PVC, SA).
+- apiGroups: [""]
+  resources: ["pods", "services", "endpoints", "persistentvolumeclaims", "configmaps", "serviceaccounts"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments", "daemonsets", "replicasets", "statefulsets", "controllerrevisions"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+# certgen pre-install/pre-upgrade Helm hook Jobs.
+- apiGroups: ["batch"]
+  resources: ["jobs"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+- apiGroups: ["networking.k8s.io"]
+  resources: ["networkpolicies"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+- apiGroups: ["policy"]
+  resources: ["poddisruptionbudgets"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+# BROAD: chart renders ClusterRole/Binding (node-reader + TokenReview). Creating
+# ClusterRoles whose rules the operator SA does not itself have requires escalate;
+# binding them requires bind. Same privilege the helm-wrapper needed.
+- apiGroups: ["rbac.authorization.k8s.io"]
+  resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch", "bind", "escalate"]
+# Chart 0.1.11 storageClass.preflight lookup.
+- apiGroups: ["storage.k8s.io"]
+  resources: ["storageclasses"]
+  verbs: ["get", "list"]
+# Optional chart objects (not used on kind SQLite, still in templates).
+- apiGroups: ["gateway.networking.k8s.io"]
+  resources: ["gateways", "grpcroutes", "httproutes", "backendtlspolicies"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+- apiGroups: ["route.openshift.io"]
+  resources: ["routes"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+- apiGroups: ["autoscaling"]
+  resources: ["horizontalpodautoscalers"]
+  verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
