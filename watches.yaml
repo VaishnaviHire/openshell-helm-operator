@@ -3,8 +3,10 @@
   version: v1alpha1
   kind: OpenShellGateway
   chart: helm-charts/openshell
+  dryRunOption: server
 - group: operator.openshell.ai
   version: v1alpha1
   kind: OpenShellConsole
   chart: helm-charts/console
+  dryRunOption: server
 # +kubebuilder:scaffold:watch
