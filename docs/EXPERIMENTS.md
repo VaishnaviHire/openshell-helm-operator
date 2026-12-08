@@ -196,7 +196,9 @@ kubectl -n openshell delete cm openshell-config
 ```
 
 Revert happened via the existing `Upgraded release` loop, not an isolated
-`Reconciled release` log line.
+`Reconciled release` log line. E9b repeats these mutations after
+`dryRunOption: server` stopped the loop; restoration is then
+`Reconciled release` with Helm revision unchanged.
 
 **PASS.**
 
@@ -402,11 +404,144 @@ helm history openshell -n openshell
 kubectl get clusterrole | rg node-reader
 ```
 
+## E9 — `dryRunOption: server` (committed baseline)
+
+Operator image already running was `openshell-helm-operator:0.1.11` with
+chart 0.1.11 vendored (E5). Set `dryRunOption: server` on both watches,
+rebuilt the same tag, `kind load`, `make deploy`, `rollout restart` (same
+tag does not roll pods by itself).
+
+```bash
+# watches.yaml: dryRunOption: server on OpenShellGateway and OpenShellConsole
+make docker-build IMG=openshell-helm-operator:0.1.11
+kind load docker-image openshell-helm-operator:0.1.11 --name helm-wrapper-poc
+make deploy IMG=openshell-helm-operator:0.1.11
+kubectl -n openshell-helm-operator-system rollout restart deploy/openshell-helm-operator-controller-manager
+```
+
+### E9a. Helm history for 3 minutes
+
+```text
+E9a start 13:55:32  helm rev 32 deployed openshell-0.1.11
+sample 1 13:55:52  rev 32  Reconciled release openshell / openshell-console
+sample 4 13:56:52  rev 32  Reconciled release (period ~1m)
+sample 9 13:58:33  rev 32
+E9a end 13:58:33
+```
+
+No `Upgraded release`. Revision unchanged.
+
+**PASS.** Loop stopped.
+
+### E9b. Drift without the upgrade loop
+
+```text
+scale sts openshell --replicas=2
+  t+5s replicas=1 helm_rev=32   # Reconciled release 13:58:50
+delete svc openshell            # uid 0c734558… gone
+  t+60s Service RECREATED uid=1310b011… helm_rev=32
+delete cm openshell-config      # uid 59540066… gone
+  t+50s ConfigMap RECREATED uid=0fda3a23… helm_rev=32
+```
+
+STS reverted on the dependent-resource watch (~5s). Service/ConfigMap waited
+until the next 1m reconcile. Operator log: `Reconciled release` only. No new
+Helm revision.
+
+**PASS.** E4 restoration is `ReconcileRelease`, not `UpgradeRelease`.
+
+### E9c. Console `Irreconcilable`
+
+`OpenShellConsole/openshell-console` already had `gateway.preflight.enabled=true`.
+
+```text
+Initialized=True
+Deployed=True reason=InstallSuccessful
+# no Irreconcilable condition
+helm history openshell-console  revision 1 deployed console-0.1.5
+pod/openshell-console-…  1/2 CrashLoopBackOff   # expected (example.invalid OIDC)
+```
+
+**PASS.** E8's `Irreconcilable` was client dry-run `lookup` of the Service.
+
+## E10 — nonexistent gateway image tag
+
+```bash
+kubectl -n openshell patch openshellgateway.operator.openshell.ai/openshell --type merge -p   '{"spec":{"gateway":{"image":{"tag":"does-not-exist"}}}}'
+# wait 2 minutes, then
+kubectl -n openshell patch openshellgateway.operator.openshell.ai/openshell --type json -p   '[{"op":"remove","path":"/spec/gateway/image"}]'
+```
+
+```text
+before  image=quay.io/ai-openshell/gateway:0.1.11  Deployed=True/UpgradeSuccessful  helm rev 32
+t+10s   helm STATUS=pending-upgrade REVISION=33  "Preparing upgrade"
+        pod/openshell-0 still 0.1.11 Ready
+t+120s  still pending-upgrade 33; CR still Deployed=True/UpgradeSuccessful
+        job/openshell-certgen Running 0/1
+        pod/openshell-certgen-… ImagePullBackOff
+          image=quay.io/ai-openshell/gateway:does-not-exist
+          ErrImagePull: not found
+```
+
+Helm waits on the pre-upgrade certgen **hook** (default hook wait) even though
+helm-operator never sets release-level `--wait`. The STS therefore never rolled
+to the bad tag during the 2-minute window. Status stayed `Deployed=True` from
+the previous successful upgrade.
+
+Cleanup (not part of the 2-minute snapshot): deleting the pending Helm secret
+unstuck the operator; it then `InstallRelease`'d revision 1. STS template
+returned to `:0.1.11` but `openshell-0` kept `does-not-exist` until the pod
+was deleted. In that window:
+
+```text
+Deployed=True reason=InstallSuccessful
+helm STATUS=deployed REVISION=1
+pod/openshell-0  ImagePullBackOff  image=…:does-not-exist
+```
+
+**PASS.** `Deployed` is Helm-lifecycle, not Ready. Reverted; gateway restored
+to `0.1.11` Ready before E11.
+
+## E11 — immutable StatefulSet field (failed upgrade + rollback)
+
+```bash
+kubectl -n openshell patch openshellgateway.operator.openshell.ai/openshell --type merge -p   '{"spec":{"server":{"dataStorageSize":"2Gi"}}}'
+```
+
+```text
+t+5s  rev 2 failed
+      Upgrade "openshell" failed: cannot patch "openshell" with kind StatefulSet:
+      spec.volumeClaimTemplates … field is immutable
+t+10s rev 3 deployed  "Rollback to 1"
+      rev 4 pending-upgrade
+      ReleaseFailed=True UpgradeError  "upgrade failed; rollback required"
+      Deployed=True InstallSuccessful  (never cleared)
+      pvc_size=1Gi ready=1
+t+90s ~2 revisions / 5s (failed upgrade + rollback); helm history ~rev 37
+operator: "Release failed" … error="upgrade failed; rollback required"
+          reconcile.go:329  every ~5s  (controller-runtime retry, no backoff long enough to stop)
+```
+
+```bash
+kubectl -n openshell patch openshellgateway.operator.openshell.ai/openshell --type json -p   '[{"op":"remove","path":"/spec/server/dataStorageSize"}]'
+```
+
+```text
+revert t+10s  rev 39 deployed "Rollback to 37"
+              ReleaseFailed cleared; Deployed=True/UpgradeSuccessful
+              pod/openshell-0 1/1 Running
+```
+
+**PASS.** Rollback revision is created; CR retries until the spec is fixed.
+This apply-time failure never rolled the gateway image; the migrating-release
+risk is SOURCE (`RollBack` + downstream README) plus this observed loop.
+
 ## Left running
 
-kind cluster `helm-wrapper-poc` and the 0.1.11 operator Deployment were left
-running after the experiments (gateway + console CRs in several namespaces,
-including failed/retrying objects that were later deleted). Tear down with:
+kind cluster `helm-wrapper-poc` and the 0.1.11 operator Deployment (chart
+0.1.11 in the image, `dryRunOption: server`) were left running. Git still
+vendors chart 0.1.10. Gateway + console CRs remain in several namespaces.
+Tear down with:
 
 ```bash
 kind delete cluster --name helm-wrapper-poc
