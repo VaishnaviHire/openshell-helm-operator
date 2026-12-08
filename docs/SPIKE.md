@@ -364,3 +364,31 @@ cluster was not touched. Tear down with:
 ```bash
 kind delete cluster --name hybrid-spike
 ```
+
+## Manager review findings (not fixed in the spike)
+
+These come from reading `internal/controller/policy.go` and
+`openshellgateway_controller.go`. They are design gaps a production
+controller must close. None were exercised by H1-H8.
+
+1. **The gate is keyed on the target version, not the upgrade path.**
+   `DecideVersion` checks `RequiresBackupApproval[target]` only. If 0.1.11
+   migrates and 0.1.12 does not, a gateway jumping 0.1.10 -> 0.1.12 skips the
+   gate. Production needs an ordered version list and must gate when *any*
+   migrating version lies between current and target. **SOURCE**
+2. **Downgrades are not blocked.** `spec.version` is an enum of embedded
+   versions, so setting `0.1.10` on a gateway already on a migrated 0.1.11
+   is accepted and applied, which is the same failure as the wrapper
+   auto-rollback, just triggered by a user edit. Needs a no-downgrade rule
+   (CEL transition rule or reconciler refusal). **SOURCE / INFERRED**
+3. **`currentVersion` is read from status first** (controller L98), with the
+   Helm release (`helm.go` L36-L47) as a fallback. Status is not a durable
+   source of truth (it can be lost on backup/restore or CR recreation). The
+   deployed Helm release chart version should be authoritative. **SOURCE**
+4. **The CRD version enum changes every operator release.** That is fine
+   under OLM (CRD ships with the bundle) but means plain-Helm xKS users of
+   the operator must upgrade the CRD with it. **INFERRED**
+5. **Shared TLS Secret names** (`openshell-server-tls`,
+   `openshell-client-tls`) for two gateways in one namespace are a chart
+   issue; every approach that reuses the chart inherits it until the chart
+   names them per release. **OBSERVED** (collision check)
