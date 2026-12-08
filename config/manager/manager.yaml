@@ -63,6 +63,7 @@ spec:
           - --leader-election-id=openshell-helm-operator
           - --health-probe-bind-address=:8081
         image: controller:latest
+        imagePullPolicy: IfNotPresent
         name: manager
         ports: []
         securityContext:
