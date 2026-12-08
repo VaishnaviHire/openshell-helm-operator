@@ -1,0 +1,342 @@
+apiVersion: operator.openshell.ai/v1alpha1
+kind: OpenShellGateway
+metadata:
+  name: openshellgateway-sample
+spec:
+  # Default values copied from <project_dir>/helm-charts/openshell/values.yaml
+  affinity: {}
+  agentSandbox:
+    preflight:
+      enabled: true
+  autoscaling:
+    behavior:
+      scaleDown:
+        policies:
+        - periodSeconds: 120
+          type: Pods
+          value: 1
+        stabilizationWindowSeconds: 300
+    enabled: false
+    maxReplicas: 4
+    metrics: []
+    minReplicas: 2
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: null
+  certManager:
+    caSecretName: openshell-ca-tls
+    certificateDuration: 8760h
+    certificateRenewBefore: 720h
+    clientCaFromServerTlsSecret: true
+    enabled: false
+    serverDnsNames:
+    - openshell
+    - openshell.openshell.svc
+    - openshell.openshell.svc.cluster.local
+    - localhost
+    - openshell.localhost
+    - '*.openshell.localhost'
+    - host.docker.internal
+    serverIpAddresses:
+    - 127.0.0.1
+    serverIssuerRef:
+      group: ""
+      kind: ""
+      name: ""
+  credentialDrivers:
+    vault:
+      caConfigMapName: ""
+  fullnameOverride: ""
+  gateway:
+    image:
+      digest: ""
+      pullPolicy: null
+      registry: ""
+      repository: ai-openshell/gateway
+      tag: ""
+    listenAddress: 0.0.0.0
+  gatewayConfig:
+    openshell:
+      version: 2
+    openshell.gateway:
+      enable_gateway_service_routing: false
+  global:
+    image:
+      pullPolicy: IfNotPresent
+      registry: quay.io
+      tag: ""
+  grpcRoute:
+    backendTLSPolicy:
+      caCertificateConfigMapName: ""
+      enabled: false
+      hostname: ""
+    enabled: false
+    gateway:
+      className: eg
+      create: false
+      listener:
+        allowedRoutes: Same
+        port: 80
+        protocol: HTTP
+        tls:
+          certificateRefs: []
+      name: ""
+      namespace: ""
+      sectionName: ""
+    hostnames: []
+    replicaRouting:
+      enabled: false
+  imagePullSecrets: []
+  metrics:
+    enabled: true
+    tls:
+      certSecretName: ""
+      clientCaSecretName: ""
+      enabled: false
+      requireClientCert: false
+  nameOverride: openshell
+  networkPolicy:
+    enabled: true
+  nodeSelector: {}
+  openshiftRoute:
+    annotations: {}
+    enabled: false
+    host: ""
+  pkiInitJob:
+    enabled: true
+    failOnTimeout: true
+    podAnnotations: {}
+    podLabels: {}
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    serverDnsNames: []
+    serverIpAddresses: []
+    timeoutSeconds: 120
+  podAnnotations: {}
+  podLabels: {}
+  podLifecycle:
+    terminationGracePeriodSeconds: 30
+  podSecurityContext:
+    fsGroup: 1000
+  priorityClassName: ""
+  probes:
+    liveness:
+      failureThreshold: 3
+      initialDelaySeconds: 2
+      periodSeconds: 5
+      timeoutSeconds: 1
+    readiness:
+      failureThreshold: 3
+      initialDelaySeconds: 1
+      periodSeconds: 2
+      timeoutSeconds: 1
+    startup:
+      failureThreshold: 30
+      periodSeconds: 2
+      timeoutSeconds: 1
+  rbac:
+    clusterScoped:
+      clusterRoleBindingName: ""
+      clusterRoleName: ""
+      create: true
+    create: true
+  replicaCount: 1
+  resources: {}
+  sandbox:
+    image:
+      digest: ""
+      pullPolicy: null
+      repository: nvcr.io/nvidia/base/ubuntu
+      tag: "24.04"
+  sandboxRuntime:
+    image:
+      digest: ""
+      pullPolicy: null
+      registry: ""
+      repository: ai-openshell/sandbox
+      tag: ""
+  sandboxServiceAccount:
+    annotations: {}
+    create: true
+    name: ""
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+      - ALL
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  server:
+    auth:
+      allowUnauthenticatedUsers: false
+    credentialDrivers:
+      kubernetesSecrets:
+        createNamespace: false
+        enabled: false
+        namespace: ""
+        rbac:
+          create: true
+      vault:
+        address: ""
+        authMethod: kubernetes
+        caConfigMapName: ""
+        enabled: false
+        kubernetesAuthMount: kubernetes
+        kvVersion: "2"
+        mount: secret
+        role: ""
+        serviceAccountTokenPath: /var/run/secrets/kubernetes.io/serviceaccount/token
+        timeoutSecs: ""
+        tokenPath: ""
+    credentialStorage:
+      existingSecret: ""
+    dataStorageClass: ""
+    dataStorageSize: ""
+    dbUrl: sqlite:/var/openshell/openshell.db
+    defaultRuntimeClassName: ""
+    disableTls: false
+    drivers:
+      kubernetes:
+        allowDriverConfig: false
+        operatorNamespaceFile: ""
+        operatorNamespaceLabel: ""
+        resourceAdmission:
+          enabled: true
+          requiredLabels: null
+        workspaceMode: shared
+    enableLoopbackServiceHttp: true
+    enableUserNamespaces: false
+    enableWebsocketTunnel: false
+    externalDbSecret: ""
+    extraEnv: []
+    extraVolumeMounts: []
+    extraVolumes: []
+    grpcEndpoint: ""
+    grpcRateLimit:
+      requests: 0
+      windowSeconds: 0
+    hostGatewayIP: ""
+    logLevel: info
+    name: ""
+    ocsfLog:
+      enabled: false
+      maxFiles: 7
+      path: /tmp/gateway-ocsf.jsonl
+      queueCapacity: 10000
+      queueMaxBytes: 16777216
+      rotation: daily
+      schemaVersion: ""
+    oidc:
+      adminRole: ""
+      audience: openshell-cli
+      caConfigMapName: ""
+      dangerouslyAllowInsecureHttp: false
+      issuer: ""
+      jwksAllowedOrigins: []
+      jwksTtl: 3600
+      rolesClaim: ""
+      scopesClaim: ""
+      userRole: ""
+    otlp:
+      endpoint: ""
+      serviceName: ""
+    policyValidationFailureMode: fail_closed
+    providerTokenGrants:
+      spiffe:
+        enabled: false
+        workloadApiSocketPath: /spiffe-workload-api/spire-agent.sock
+    sandboxGid: ""
+    sandboxImagePullSecrets: []
+    sandboxJwt:
+      gatewayId: ""
+      k8sSaTokenTtlSecs: 3600
+      secretDefaultMode: ""
+      signingSecretName: ""
+      ttlSecs: 3600
+    sandboxNamespace: ""
+    sandboxUid: ""
+    serviceHostnameFormat: ""
+    telemetryEnabled: true
+    tls:
+      certSecretName: openshell-server-tls
+      clientCaSecretName: openshell-server-client-ca
+      clientTlsSecretName: openshell-client-tls
+      enableMtls: true
+    workspaceDefaultStorageSize: ""
+    workspaceStorageClass: ""
+  service:
+    healthPort: 8081
+    metricsPort: 9090
+    port: 8080
+    type: ClusterIP
+  serviceAccount:
+    annotations: {}
+    create: true
+    name: ""
+  supervisor:
+    affinity: {}
+    autoscaling:
+      behavior:
+        scaleDown:
+          policies:
+          - periodSeconds: 120
+            type: Pods
+            value: 1
+          stabilizationWindowSeconds: 300
+      enabled: false
+      maxReplicas: 4
+      minReplicas: 2
+      targetMemoryAverageValue: 512Mi
+    image:
+      digest: ""
+      pullPolicy: null
+      registry: ""
+      repository: ai-openshell/supervisor
+      tag: ""
+    listenAddress: 0.0.0.0
+    network:
+      additionalCaConfigMapName: ""
+    podDisruptionBudget:
+      enabled: true
+    podSecurityContext:
+      fsGroup: 65534
+      runAsGroup: 65534
+      runAsNonRoot: true
+      runAsUser: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    pool:
+      maxInstancesPerMember: 128
+      maxMembersPerGateway: 32
+    recoveryTimeoutSeconds: 60
+    replicas: 1
+    resources: {}
+    sandboxRuntime:
+      boundaryPort: 5500
+  tolerations: []
+  topologySpreadConstraints: []
+  upstreamProxy:
+    authAllowInsecure: false
+    authSecret:
+      key: ""
+      name: ""
+    caBundle:
+      configMapName: ""
+      key: ca.crt
+    connectByHostname: false
+    noProxy: ""
+    url: ""
+  workload:
+    allowMultiReplicaStatefulSet: false
+    kind: statefulset
+  workspaceResources:
+    enabled: true
+  
+  
