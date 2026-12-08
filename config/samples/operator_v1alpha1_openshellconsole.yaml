@@ -1,163 +1,36 @@
+# Kind / xKS console. Requires a Secret named console-oidc with keys
+# client-secret and cookie-secret. Gateway TLS CA Secret defaults to
+# openshell-client-tls (created by the gateway certgen hook).
+# gateway.preflight.enabled looks up the gateway Service; the wrapper has no
+# other dependency edge from OpenShellConsole to OpenShellGateway.
 apiVersion: operator.openshell.ai/v1alpha1
 kind: OpenShellConsole
 metadata:
-  name: openshellconsole-sample
+  labels:
+    app.kubernetes.io/name: openshell-helm-operator
+    app.kubernetes.io/managed-by: kustomize
+    openshell.ai/profile: kind-sqlite
+  name: openshell-console
 spec:
-  # Default values copied from <project_dir>/helm-charts/console/values.yaml
-  affinity: {}
-  authProxy:
-    apiRoutes:
-    - ^/api/
-    cookie:
-      name: _oauth2_proxy
-      refresh: 2m
-      sameSite: lax
-    extraArgs: []
-    forceHTTPS: false
-    image:
-      digest: ""
-      pullPolicy: null
-      registry: ""
-      repository: oauth2-proxy/oauth2-proxy
-      tag: v7.15.2
-    port: 4180
-    resources: {}
-    tls:
-      secretName: ""
-    upstreamTimeout: 120s
-    whitelistDomains: []
-  autoscaling:
-    enabled: false
-    maxReplicas: 4
-    minReplicas: 1
-    targetCPUUtilizationPercentage: 80
-    targetMemoryUtilizationPercentage: null
-  dashboard:
-    image:
-      digest: ""
-      pullPolicy: null
-      registry: quay.io
-      repository: ai-openshell/console
-      tag: ""
-    logoutURL: /oauth2/sign_out?rd=/oauth2/sign_in
-    port: 8080
-  fullnameOverride: ""
+  replicaCount: 1
+  oidc:
+    issuer: https://example.invalid/realms/openshell
+    clientId: console
+    audience: openshell-api
+    existingSecret: console-oidc
+    provider: oidc
+    redirectURL: https://console.example.invalid/oauth2/callback
   gateway:
-    caKey: ca.crt
-    caSecretName: openshell-client-tls
-    clientCertSecretName: ""
-    preflight:
-      enabled: false
     serviceName: openshell
+    caSecretName: openshell-client-tls
+    preflight:
+      enabled: true
     tls:
       enabled: true
-    url: ""
-  global:
-    image:
-      pullPolicy: IfNotPresent
-      registry: quay.io
-      tag: ""
-  httpRoute:
-    annotations: {}
-    enabled: false
-    gateway:
-      className: eg
-      create: false
-      listener:
-        allowedRoutes: Same
-        port: 443
-        protocol: HTTPS
-        tls:
-          certificateRefs: []
-      name: ""
-      namespace: ""
-      sectionName: ""
-    hostnames: []
-  imagePullSecrets: []
-  nameOverride: console
-  networkPolicy:
-    enabled: true
-    ingressFrom: []
-    ingressNamespace: ""
-  nodeSelector: {}
-  oidc:
-    adminRole: ""
-    allowedGroups: []
-    allowedRoles: []
-    audience: openshell-api
-    backendLogoutURL: auto
-    caConfigMapName: ""
-    clientId: console
-    clientIdSecretKey: ""
-    codeChallengeMethod: ""
-    existingSecret: console-oidc
-    issuer: ""
-    provider: oidc
-    redirectURL: ""
-    rolesClaim: ""
-    scope: ""
-    userRole: ""
+    url: grpcs://openshell.openshell.svc.cluster.local:8080
   openshiftRoute:
-    annotations:
-      haproxy.router.openshift.io/timeout: 300s
-      haproxy.router.openshift.io/timeout-tunnel: 1h
-    destinationCACertificate: ""
     enabled: false
-    host: ""
-    termination: edge
-  podAnnotations: {}
-  podLabels: {}
-  podLifecycle:
-    terminationGracePeriodSeconds: 30
-  podSecurityContext:
-    fsGroup: 1000
-  probes:
-    liveness:
-      dashboardCommand:
-      - /bin/sh
-      - -c
-      - if [ -x /usr/local/bin/console ]; then exec /usr/local/bin/console --healthcheck;
-        elif [ -x /usr/local/bin/openshell-dashboard ]; then exec /usr/local/bin/openshell-dashboard
-        --healthcheck; else echo console-healthcheck-binary-not-found >&2; exit 127;
-        fi
-      failureThreshold: 3
-      periodSeconds: 10
-    readiness:
-      dashboardCommand:
-      - /bin/sh
-      - -c
-      - if [ -x /usr/local/bin/console ]; then exec /usr/local/bin/console --healthcheck;
-        elif [ -x /usr/local/bin/openshell-dashboard ]; then exec /usr/local/bin/openshell-dashboard
-        --healthcheck; else echo console-healthcheck-binary-not-found >&2; exit 127;
-        fi
-      failureThreshold: 3
-      periodSeconds: 5
-    startup:
-      dashboardCommand:
-      - /bin/sh
-      - -c
-      - if [ -x /usr/local/bin/console ]; then exec /usr/local/bin/console --healthcheck;
-        elif [ -x /usr/local/bin/openshell-dashboard ]; then exec /usr/local/bin/openshell-dashboard
-        --healthcheck; else echo console-healthcheck-binary-not-found >&2; exit 127;
-        fi
-      failureThreshold: 30
-      periodSeconds: 2
-  replicaCount: 1
-  resources: {}
-  securityContext:
-    allowPrivilegeEscalation: false
-    capabilities:
-      drop:
-      - ALL
-    runAsNonRoot: true
-    runAsUser: 1000
-  service:
-    port: 4180
-    type: ClusterIP
-  serviceAccount:
-    annotations: {}
-    create: true
-    name: ""
-  tolerations: []
-  
-  
+  httpRoute:
+    enabled: false
+  networkPolicy:
+    enabled: false

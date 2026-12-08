@@ -1,0 +1,22 @@
+replicaCount: 1
+oidc:
+  issuer: https://example.invalid/realms/openshell
+  clientId: console
+  audience: openshell-api
+  existingSecret: console-oidc
+  provider: oidc
+  redirectURL: https://console.example.invalid/oauth2/callback
+gateway:
+  serviceName: openshell
+  caSecretName: openshell-client-tls
+  preflight:
+    enabled: true
+  tls:
+    enabled: true
+  url: grpcs://openshell.openshell.svc.cluster.local:8080
+openshiftRoute:
+  enabled: false
+httpRoute:
+  enabled: false
+networkPolicy:
+  enabled: false

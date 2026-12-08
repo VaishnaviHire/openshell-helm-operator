@@ -82,6 +82,9 @@ help: ## Display this help.
 run: helm-operator ## Run against the configured Kubernetes cluster in ~/.kube/config
 	$(HELM_OPERATOR) run
 
+.PHONY: build
+build: docker-build ## Alias for docker-build (Helm operator has no Go compile step).
+
 .PHONY: docker-build
 docker-build: ## Build docker image with the manager.
 	$(CONTAINER_TOOL) build -t ${IMG} .

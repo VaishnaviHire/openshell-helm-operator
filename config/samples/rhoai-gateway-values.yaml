@@ -1,0 +1,58 @@
+fullnameOverride: openshell
+podSecurityContext: null
+securityContext:
+  runAsUser: null
+  seccompProfile:
+    type: RuntimeDefault
+replicaCount: 1
+workload:
+  kind: deployment
+gateway:
+  image:
+    registry: registry.redhat.io
+    repository: rhoai/odh-openshell-gateway-rhel9
+    digest: sha256:047f6737c921fc5f8c38140af9dd052d9c494c295eca52f91bd7f5c2cba0f079
+supervisor:
+  image:
+    registry: registry.redhat.io
+    repository: rhoai/odh-openshell-supervisor-rhel9
+    digest: sha256:74730d0078db3eb39ba7b88e027100d49fa09018a8c048b85e07dcdde8cb579e
+sandboxRuntime:
+  image:
+    registry: registry.redhat.io
+    repository: rhoai/odh-openshell-sandbox-rhel9
+    digest: sha256:f3edb7c938d7fdacc05ae40dd83656d6b737304aa3c29a55157bfad5719d8595
+sandbox:
+  image:
+    repository: registry.redhat.io/rhoai/odh-openshell-sandbox-rhel9
+    digest: sha256:f3edb7c938d7fdacc05ae40dd83656d6b737304aa3c29a55157bfad5719d8595
+server:
+  disableTls: false
+  sandboxNamespace: openshell-team
+  externalDbSecret: openshell-gateway-db
+  auth:
+    allowUnauthenticatedUsers: false
+  tls:
+    enableMtls: false
+    clientCaSecretName: ''
+    certSecretName: openshell-server-tls
+    clientTlsSecretName: openshell-client-tls
+  oidc:
+    issuer: https://keycloak.apps.example.com/realms/openshell
+    audience: openshell-api-openshell-team
+    rolesClaim: realm_access.roles
+    adminRole: openshell-admin
+    userRole: openshell-user
+    caConfigMapName: openshell-oidc-ca
+pkiInitJob:
+  enabled: true
+  serverDnsNames:
+  - gateway-openshell-team.apps.example.com
+  - openshell.openshell-team.svc
+  - openshell.openshell-team.svc.cluster.local
+openshiftRoute:
+  enabled: true
+  host: gateway-openshell-team.apps.example.com
+agentSandbox:
+  preflight:
+    enabled: true

@@ -1,0 +1,43 @@
+fullnameOverride: openshell-dashboard
+podSecurityContext: null
+securityContext:
+  runAsUser: null
+  seccompProfile:
+    type: RuntimeDefault
+dashboard:
+  image:
+    registry: registry.redhat.io
+    repository: rhoai/odh-openshell-dashboard-rhel9
+    digest: sha256:b1c4ae0e112ae974a7e61f62c7a5f6ed806585dec584e5289157d3c10ac12aa7
+authProxy:
+  image:
+    registry: registry.access.redhat.com
+    repository: hi/oauth2-proxy
+    digest: sha256:fa4516e1c5bf6be0a7fc5291adc536e867951deee3449422a8bcfdef173c8edf
+gateway:
+  url: grpcs://openshell.openshell-team.svc.cluster.local:8080
+  caSecretName: openshell-client-tls
+  preflight:
+    enabled: false
+oidc:
+  provider: keycloak-oidc
+  issuer: https://keycloak.apps.example.com/realms/openshell
+  clientId: openshell-dashboard-openshell-team
+  existingSecret: openshell-dashboard-oidc
+  audience: openshell-api-openshell-team
+  rolesClaim: realm_access.roles
+  adminRole: openshell-admin
+  userRole: openshell-user
+  codeChallengeMethod: S256
+  allowedGroups: []
+  allowedRoles:
+  - openshell-admin
+  - openshell-user
+  caConfigMapName: openshell-oidc-ca
+  scope: openid email profile
+openshiftRoute:
+  enabled: true
+  host: dashboard-openshell-team.apps.example.com
+  termination: edge
+networkPolicy:
+  ingressNamespace: openshift-ingress

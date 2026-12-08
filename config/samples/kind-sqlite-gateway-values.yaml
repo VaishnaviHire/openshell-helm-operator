@@ -1,0 +1,19 @@
+replicaCount: 1
+workload:
+  kind: statefulset
+agentSandbox:
+  preflight:
+    enabled: true
+rbac:
+  create: true
+  clusterScoped:
+    create: true
+pkiInitJob:
+  enabled: true
+networkPolicy:
+  enabled: true
+openshiftRoute:
+  enabled: false
+server:
+  auth:
+    allowUnauthenticatedUsers: true
